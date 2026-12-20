@@ -1,0 +1,35 @@
+{{ $fluxGitRepoVersion := (printf "%s/%s" "source.toolkit.fluxcd.io" .Values.common.defaults.fluxApiVersions.gitRepo | trim ) }}
+{{ $gitRepoDef := .Values.common.defaults.gitRepo }}
+{{- range $a, $b := .Values.tenants }}
+  {{- if (($b).envs) -}}
+    {{- range $c, $d := (($b).envs) | default dict -}}
+      {{- if ((($d).flux).gitRepos) -}}
+        {{- range $e, $f := ((($d).flux).gitRepos) | default dict -}}
+apiVersion: {{ $fluxGitRepoVersion }}
+kind: GitRepository
+metadata:
+  name: {{ default (printf "%s-%s-%s" $a "git-repository" ($e | toString) ) $f.name }}
+  namespace: {{ $a }}-{{ $c }}
+  labels:
+    toolkit.fluxcd.io/tenant: {{ $a }}
+    toolkit.fluxcd.io/delegated: "true"
+    appcode: {{ $a }}
+{{- if $.Values.common.labels }}
+    {{- toYaml $.Values.common.labels | nindent 4 }}
+{{- end }}
+spec:
+  interval: {{ (($f).interval) | default $gitRepoDef.interval }}
+  url: {{ (($f).url) }}
+  ref:
+    branch: {{ (($f).branch) | default $gitRepoDef.branch }}
+  timeout: {{ (($f).timeout) | default $gitRepoDef.timeout }}
+  ignore: |
+{{- (($f).ignore) | default $gitRepoDef.ignore | nindent 4 -}}
+  include:
+{{- (($f).includeRepositories) | default $gitRepoDef.includeRepositories | toYaml | nindent 4 }}
+---
+        {{- end }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}

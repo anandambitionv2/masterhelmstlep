@@ -1,0 +1,94 @@
+# {{ $fluxGitRepoVersion := (printf "%s/%s" "source.toolkit.fluxcd.io" .Values.common.defaults.fluxApiVersions.gitRepo | trim ) }}
+# {{ $esBundleDef := .Values.common.defaults.esBundle }}
+# {{ $gitRepoDef := .Values.common.defaults.gitRepo }}
+# {{- range $name, $tenant := .Values.tenants }}
+#   {{- if and $tenant (typeIs "map[string]interface {}" $tenant) -}}
+#     {{- if (($tenant).envs) -}}
+#       {{- range $env, $config := (($tenant).envs) | default dict -}}
+#         {{- if ((($config).flux).gitRepos) -}}
+#           {{- range $index, $repo := ((($config).flux).gitRepos) | default dict -}}
+# apiVersion: {{ $fluxGitRepoVersion }}
+# kind: GitRepository
+# metadata:
+#   name: {{ default (printf "%s-%s-%s" $name "git-repository" ($index | toString) ) $repo.name }}
+#   namespace: {{ $name }}-{{ $env }}
+#   labels:
+#     toolkit.fluxcd.io/tenant: {{ $name }}
+#     toolkit.fluxcd.io/delegated: "true"
+#     appcode: {{ $name }}
+# {{- if $.Values.common.labels }}
+#     {{- toYaml $.Values.common.labels | nindent 4 }}
+# {{- end }}
+# spec:
+#   interval: {{ (($repo).interval) | default $gitRepoDef.interval }}
+#   url: {{ (($repo).url) }}
+#   ref:
+#     branch: {{ (($repo).branch) | default $gitRepoDef.branch }}
+#   timeout: {{ (($repo).timeout) | default $gitRepoDef.timeout }}
+#   {{- if (($repo).ignore) }}
+#   ignore: |
+# {{- (($repo).ignore) | nindent 4 -}}
+#   {{- end }}
+#   {{ if (($repo).includeRepositories) -}}
+#   include:
+# {{- toYaml $repo.includeRepositories | nindent 4 }}
+#   {{- end }}
+#   {{- $secretName := (($repo).secretName) -}}
+#   {{- if $secretName -}}
+#   {{- include "createGitSecRef" . | nindent 2 -}}
+#   {{- end }}
+# ---
+#           {{ end }}
+#         {{- else -}}
+#           {{- range $index, $repo := ((($tenant).flux).gitRepos) | default dict -}}
+# apiVersion: {{ $fluxGitRepoVersion }}
+# kind: GitRepository
+# metadata:
+#   name: {{ default (printf "%s-%s-%s" $name "git-repository" ($index | toString) ) $repo.name }}
+#   namespace: {{ $name }}-{{ $env }}
+#   labels:
+#     toolkit.fluxcd.io/tenant: {{ $name }}
+#     toolkit.fluxcd.io/delegated: "true"
+#     appcode: {{ $name }}
+# {{- if $.Values.common.labels }}
+#     {{- toYaml $.Values.common.labels | nindent 4 }}
+# {{- end }}
+# spec:
+#   interval: {{ (($repo).interval) | default $gitRepoDef.interval }}
+#   url: {{ (($repo).url) }}
+#   ref:
+#     branch: {{ (($repo).branch) | default $gitRepoDef.branch }}
+#   timeout: {{ (($repo).timeout) | default $gitRepoDef.timeout }}
+#   {{- if (($repo).ignore) }}
+#   ignore: |
+# {{- (($repo).ignore) | nindent 4 -}}
+#   {{- end }}
+#   {{- if (($repo).includeRepositories) }}
+#   include:
+# {{- toYaml $repo.includeRepositories | nindent 4 }}
+#   {{- end }}
+#   {{- $secretName := (($repo).secretName) -}}
+#   {{- if $secretName -}}
+#   {{- include "createGitSecRef" . | nindent 2 -}}
+#   {{- end }}
+# ---
+#           {{ end }}
+#         {{- end -}}
+# apiVersion: {{ $fluxGitRepoVersion }}
+# kind: GitRepository
+# metadata:
+#   name: tenancy-external-secrets-bundle
+#   namespace: {{ $name }}-{{ $env }}
+#   labels:
+#     toolkit.fluxcd.io/tenant: {{ $name }}
+#     appcode: {{ $name }}
+# {{- if $.Values.common.labels }}
+#     {{- toYaml $.Values.common.labels | nindent 4 }}
+# {{- end }}
+# spec:
+#   interval: {{ $esBundleDef.interval }}
+#   url: {{ $esBundleDef.url }}
+#   timeout: {{ $esBundleDef.timeout }}
+#   ref:
+#     tag: {{ $esBundleDef.tag }}
+# ---
