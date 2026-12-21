@@ -1,0 +1,15 @@
+{{- range $a, $b := .Values.tenants }}
+  {{- if (($b).envs) -}}
+    {{- range $c, $d := (($b).envs) | default dict -}}
+
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $a }}-{{ $c }}
+  labels:
+    toolkit.fluxcd.io/tenant: {{ $a }}
+    toolkit.fluxcd.io/delegated: "true"
+    appcode: {{ $a }}
+{{- if $.Values.common.labels }}
+    {{- toYaml $.Values.common.labels | nindent 4 }}
