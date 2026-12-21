@@ -13,3 +13,4 @@ metadata:
     appcode: {{ $a }}
 {{- if $.Values.common.labels }}
     {{- toYaml $.Values.common.labels | nindent 4 }}
+{{- end }}
