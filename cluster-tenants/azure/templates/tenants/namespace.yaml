@@ -1,8 +1,6 @@
 {{- range $a, $b := .Values.tenants }}
   {{- if (($b).envs) -}}
     {{- range $c, $d := (($b).envs) | default dict -}}
-
-
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -13,4 +11,8 @@ metadata:
     appcode: {{ $a }}
 {{- if $.Values.common.labels }}
     {{- toYaml $.Values.common.labels | nindent 4 }}
+{{- end }}
+---
+    {{- end }}
+  {{- end }}
 {{- end }}
