@@ -1,0 +1,13 @@
+{{- $tenants := .Values.tenants }}
+{{- range $a, $b := $tenants }}
+  {{- if (($b).envs) }}
+    {{- range $c, $d := (($b).envs) | default dict }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mycustom-svcaccount
+  namespace: {{ $a }}-{{ $c }}
+---
+    {{- end }}
+  {{- end }}
+{{- end }}
