@@ -1,0 +1,33 @@
+{{- $kustdef := .Values.common.defaults.kustomize | default dict }}
+{{- range $a, $b := .Values.tenants }}
+  {{- if (($b).envs) -}}
+    {{- range $c, $d := (($b).envs) | default dict -}}
+      {{- if ((($d).flux).kustomizations) -}}
+        {{- range $e, $f := ((($d).flux).kustomizations) | default dict -}}
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: {{ default (printf "%s-%s-%s" $a "kustomization" ($e | toString)) $f.name }}
+  namespace: {{ $a }}-{{ $c }}
+  labels:
+    toolkit.fluxcd.io/tenant: {{ $a }}
+    toolkit.fluxcd.io/delegated: "true"
+    appcode: {{ $a }}
+{{- if $.Values.common.labels }}
+    {{- toYaml $.Values.common.labels | nindent 4 }}
+{{- end }}
+spec:
+  interval: {{ (($f).interval) | default $kustdef.interval | default "1m" }}
+  path: {{ (($f).path) | default "./" }}
+  prune: {{ if hasKey $f "prune" }}{{ $f.prune }}{{ else }}{{ $kustdef.prune | default true }}{{ end }}
+  targetNamespace: {{ (($f).targetNamespace) | default $kustdef.targetNamespace | default (printf "%s-%s" $a $c) }}
+  sourceRef:
+    kind: GitRepository
+    name: {{ ((($f).sourceRef).name) | default (($kustdef).sourceRef).name | default (printf "%s-git-repository-0" $a) }}
+    namespace: {{ ((($f).sourceRef).namespace) | default (($kustdef).sourceRef).namespace | default (printf "%s-%s" $a $c) }}
+---
+        {{- end }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
