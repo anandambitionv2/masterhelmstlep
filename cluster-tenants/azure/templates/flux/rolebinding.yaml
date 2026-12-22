@@ -1,0 +1,21 @@
+{{- $tenants := .Values.tenants }}
+{{- range $a, $b := $tenants }}
+  {{- if (($b).envs) }}
+    {{- range $c, $d := (($b).envs) | default dict }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mycustom-rolebinding
+  namespace: {{ $a }}-{{ $c }}
+subjects:
+  - kind: ServiceAccount
+    name: mycustom-svcaccount
+    namespace: {{ $a }}-{{ $c }}
+roleRef:
+  kind: ClusterRole
+  name: admin
+  apiGroup: rbac.authorization.k8s.io
+---
+    {{- end }}
+  {{- end }}
+{{- end }}
